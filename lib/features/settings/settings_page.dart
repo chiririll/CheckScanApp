@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../currencies/currencies_page.dart';
 import '../merchant/merchants_page.dart';
 import '../widgets/navigation.dart';
+import 'receipt_import_row.dart';
 import 'secret_field.dart';
 import 'settings_row.dart';
 
@@ -58,6 +59,7 @@ class SettingsPage extends StatelessWidget {
                 state: state,
                 export: () => shareReceiptsJsonl(receipts: state.receipts, subject: l10n.exportShareSubject),
               ),
+              ReceiptImportRow(state: state),
               SettingsRow(title: l10n.integrationCloud, trailing: _soon(context, l10n)),
             ],
           );

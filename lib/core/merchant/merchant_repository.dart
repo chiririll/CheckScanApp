@@ -34,23 +34,25 @@ class MerchantRepository {
   }
 
   /// Merchant id for a receipt: by tax id, then by name, else a new merchant.
-  Future<String> resolve({String? name, String? taxId}) async {
+  Future<String> resolve({String? name, String? taxId, Transaction? transaction}) async {
     final trimmedTax = trimmedOrNull(taxId);
     final trimmedName = trimmedOrNull(name);
-    return (await _db).transaction((txn) async {
+    Future<String> resolveIn(DatabaseExecutor db) async {
       for (final (column, value) in [('tax_id', trimmedTax), ('name', trimmedName)]) {
         if (value == null) continue;
-        final rows = await txn.query('merchant_alias', where: '$column = ?', whereArgs: [value], limit: 1);
+        final rows = await db.query('merchant_alias', where: '$column = ?', whereArgs: [value], limit: 1);
         if (rows.isNotEmpty) return rows.first.str('merchant_id');
       }
-      final merchantId = await txn.insert('merchant', {'name': trimmedName ?? '—'});
-      await txn.insert('merchant_alias', {
+      final merchantId = await db.insert('merchant', {'name': trimmedName ?? '—'});
+      await db.insert('merchant_alias', {
         'name': trimmedName,
         'tax_id': trimmedTax,
         'merchant_id': merchantId,
       });
       return '$merchantId';
-    });
+    }
+
+    return transaction != null ? resolveIn(transaction) : (await _db).transaction(resolveIn);
   }
 
   Future<void> update(

@@ -77,8 +77,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,9 +85,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -315,6 +312,36 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Чеки CheckScan'**
   String get exportShareSubject;
+
+  /// No description provided for @receiptImportTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Импорт чеков из JSONL'**
+  String get receiptImportTitle;
+
+  /// No description provided for @receiptImportEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'В файле нет чеков'**
+  String get receiptImportEmpty;
+
+  /// No description provided for @receiptImportFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось импортировать чеки'**
+  String get receiptImportFailed;
+
+  /// No description provided for @receiptImportInvalidLine.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось прочитать чек в строке {line}. Чеки не импортированы.'**
+  String receiptImportInvalidLine(int line);
+
+  /// No description provided for @receiptImportResult.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавлено: {added}. Уже есть: {skipped}.'**
+  String receiptImportResult(int added, int skipped);
 
   /// No description provided for @integrationCloud.
   ///

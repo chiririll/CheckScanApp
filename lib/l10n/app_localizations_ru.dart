@@ -139,6 +139,25 @@ class AppLocalizationsRu extends AppLocalizations {
   String get exportShareSubject => 'Чеки CheckScan';
 
   @override
+  String get receiptImportTitle => 'Импорт чеков из JSONL';
+
+  @override
+  String get receiptImportEmpty => 'В файле нет чеков';
+
+  @override
+  String get receiptImportFailed => 'Не удалось импортировать чеки';
+
+  @override
+  String receiptImportInvalidLine(int line) {
+    return 'Не удалось прочитать чек в строке $line. Чеки не импортированы.';
+  }
+
+  @override
+  String receiptImportResult(int added, int skipped) {
+    return 'Добавлено: $added. Уже есть: $skipped.';
+  }
+
+  @override
   String get integrationCloud => 'Облако';
 
   @override

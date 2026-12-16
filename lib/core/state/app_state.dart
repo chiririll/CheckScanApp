@@ -5,6 +5,7 @@ import 'package:receipt_model/receipt_model.dart';
 
 import '../currency/currencies.dart';
 import '../currency/currency_store.dart';
+import '../export/receipts_jsonl_import.dart';
 import '../manual/manual_receipt.dart';
 import '../merchant/merchant_store.dart';
 import '../models/receipt_record.dart';
@@ -108,6 +109,13 @@ class AppState extends ChangeNotifier {
     receipts = await _repository.listAll();
     await merchants.reload();
     notifyListeners();
+  }
+
+  Future<({int added, int skipped})> importReceiptsJsonl(String contents) async {
+    final receipts = await compute(decodeReceiptsJsonl, contents);
+    final result = await _repository.importReceipts(receipts);
+    if (result.added > 0) await reload();
+    return result;
   }
 
   ReceiptRecord? byId(String id) => receipts.firstWhereOrNull((receipt) => receipt.id == id);

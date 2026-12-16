@@ -13,6 +13,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   crypto: ^3.0.7
+  file_selector: ^1.1.0
   receipt_model:
     path: packages/receipt_model
   providers_native:

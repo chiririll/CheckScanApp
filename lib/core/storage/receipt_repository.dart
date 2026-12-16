@@ -43,11 +43,63 @@ class ReceiptRepository {
     DateTime? scannedAt,
     bool keepMerchant = true,
   }) async {
-    final existing = await findByHash(qrHash);
+    return _saveParsed(
+      existing: await findByHash(qrHash),
+      id: id,
+      qrHash: qrHash,
+      adapterId: adapterId,
+      rawQr: rawQr,
+      receipt: receipt,
+      lastStatus: lastStatus,
+      scannedAt: scannedAt,
+      keepMerchant: keepMerchant,
+    );
+  }
+
+  /// Adds exported snapshots without replacing local receipts, including scans.
+  Future<({int added, int skipped})> importReceipts(List<Receipt> receipts) async {
+    if (receipts.isEmpty) return (added: 0, skipped: 0);
+    return (await _db).transaction((txn) async {
+      final rows = await txn.query('receipts');
+      final seen = {for (final row in rows) _importKey(_fromRow(row).receipt)};
+      var added = 0;
+      for (final receipt in receipts) {
+        if (!seen.add(_importKey(receipt))) continue;
+        // JSONL exports omit the QR and fetch metadata. Use a separate storage key
+        // rather than pretending this snapshot was scanned or can be retried.
+        await _saveParsed(
+          qrHash: 'imported:${const Uuid().v4()}',
+          adapterId: 'imported',
+          rawQr: '',
+          receipt: receipt,
+          lastStatus: statusOk,
+          scannedAt: receipt.issuedAt,
+          transaction: txn,
+        );
+        added++;
+      }
+      return (added: added, skipped: receipts.length - added);
+    });
+  }
+
+  String _importKey(Receipt receipt) => receipt.id.isEmpty ? 'payload:${receipt.encode()}' : 'id:${receipt.id}';
+
+  Future<ReceiptRecord> _saveParsed({
+    ReceiptRecord? existing,
+    String? id,
+    required String qrHash,
+    required String adapterId,
+    required String rawQr,
+    required Receipt receipt,
+    required int lastStatus,
+    DateTime? scannedAt,
+    bool keepMerchant = true,
+    Transaction? transaction,
+  }) async {
     final hasMerchant = trimmedOrNull(receipt.merchantName) != null || trimmedOrNull(receipt.taxId) != null;
     // A provider refresh that lost the merchant keeps the old one; a manual edit that cleared it drops it.
     final merchantId = hasMerchant
-        ? await merchants.resolve(name: receipt.merchantName, taxId: receipt.taxId)
+        ? await merchants.resolve(name: receipt.merchantName, taxId: receipt.taxId, transaction: transaction)
         : (keepMerchant ? existing?.merchantId : null);
     final record = ReceiptRecord(
       id: existing?.id ?? id ?? const Uuid().v4(),
@@ -66,7 +118,7 @@ class ReceiptRepository {
       rawQr: rawQr,
       lastStatus: lastStatus,
     );
-    await _upsert(record);
+    await _upsert(record, transaction ?? await _db);
     return record;
   }
 
@@ -83,8 +135,8 @@ class ReceiptRepository {
     return rows.isEmpty ? null : _fromRow(rows.first);
   }
 
-  Future<void> _upsert(ReceiptRecord record) async {
-    await (await _db).insert(
+  Future<void> _upsert(ReceiptRecord record, DatabaseExecutor db) async {
+    await db.insert(
       'receipts',
       {
         'id': record.id,
