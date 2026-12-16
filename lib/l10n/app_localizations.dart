@@ -436,6 +436,24 @@ abstract class AppLocalizations {
   /// **'Ещё'**
   String get receiptActions;
 
+  /// No description provided for @copyReceiptItems.
+  ///
+  /// In ru, this message translates to:
+  /// **'Копировать позиции'**
+  String get copyReceiptItems;
+
+  /// No description provided for @receiptItemsCopied.
+  ///
+  /// In ru, this message translates to:
+  /// **'Позиции скопированы'**
+  String get receiptItemsCopied;
+
+  /// No description provided for @copyReceiptItemsFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось скопировать позиции'**
+  String get copyReceiptItemsFailed;
+
   /// No description provided for @refreshPending.
   ///
   /// In ru, this message translates to:

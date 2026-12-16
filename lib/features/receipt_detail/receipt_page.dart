@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app/theme.dart';
 import '../../core/format/format.dart';
@@ -38,6 +39,25 @@ class _ReceiptPageState extends State<ReceiptPage> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  Future<void> _copyItems(ReceiptRecord record) async {
+    final l10n = AppLocalizations.of(context);
+    final receipt = record.receipt;
+    String money(int minor) => formatMoney(minor, scale: receipt.scale, currency: receipt.currency);
+
+    final text = receipt.items.map((item) {
+      final name = item.name.replaceAll(RegExp(r'[\r\n]+'), ' ');
+      final qtyPrice = l10n.qtyPrice(formatQty(item.quantity), money(item.price));
+      return '$name — $qtyPrice = ${money(item.sum)}';
+    }).join('\n');
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+    } on PlatformException {
+      if (mounted) showSnack(context, l10n.copyReceiptItemsFailed);
+      return;
+    }
+    if (mounted) showSnack(context, l10n.receiptItemsCopied);
+  }
+
   Future<void> _refresh() async {
     final current = _record;
     if (current == null) return;
@@ -72,6 +92,7 @@ class _ReceiptPageState extends State<ReceiptPage> {
               PopupMenuButton<String>(
                 tooltip: l10n.receiptActions,
                 onSelected: (value) {
+                  if (value == 'copyItems') _copyItems(record);
                   if (value == 'delete') _confirmDelete();
                   if (value == 'edit') {
                     pushPage<void>(context, ManualReceiptPage(state: widget.state, existing: record));
@@ -79,6 +100,7 @@ class _ReceiptPageState extends State<ReceiptPage> {
                 },
                 itemBuilder: (context) => [
                   if (record.isEditable) PopupMenuItem(value: 'edit', child: Text(l10n.editReceipt)),
+                  if (receipt.items.isNotEmpty) PopupMenuItem(value: 'copyItems', child: Text(l10n.copyReceiptItems)),
                   PopupMenuItem(
                     value: 'delete',
                     child: Text(l10n.deleteReceipt, style: AppText.danger(context)),

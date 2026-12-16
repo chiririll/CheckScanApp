@@ -201,6 +201,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get receiptActions => 'Ещё';
 
   @override
+  String get copyReceiptItems => 'Копировать позиции';
+
+  @override
+  String get receiptItemsCopied => 'Позиции скопированы';
+
+  @override
+  String get copyReceiptItemsFailed => 'Не удалось скопировать позиции';
+
+  @override
   String get refreshPending => 'Догрузить состав';
 
   @override

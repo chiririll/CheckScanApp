@@ -5,6 +5,7 @@ import 'package:checkscan/features/receipt_detail/receipt_page.dart';
 import 'package:checkscan/l10n/app_localizations.dart';
 import 'package:receipt_model/receipt_model.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -88,6 +89,34 @@ void main() {
     expect(find.text('Удалить'), findsWidgets);
   });
 
+  testWidgets('overflow copies each item with its quantity, price and recorded total', (tester) async {
+    state.receipts = [
+      testRecord(testReceipt(
+        currency: 'EUR',
+        scale: 3,
+        items: const [
+          ReceiptItem(name: 'Сыр\nвыдержанный', quantity: 0.5, price: 4500, sum: 2200),
+          ReceiptItem(name: 'Хлеб', quantity: 2, price: 1000, sum: 2000),
+        ],
+      )),
+    ];
+    String? copiedText;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copiedText = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+
+    await openReceipt(tester);
+    await openActions(tester);
+    await tester.tap(find.text('Копировать позиции'));
+    await tester.pumpAndSettle();
+
+    expect(copiedText, 'Сыр выдержанный — 0.5 × 4,500 EUR = 2,200 EUR\nХлеб — 2 × 1 EUR = 2 EUR');
+    expect(find.text('Позиции скопированы'), findsOneWidget);
+  });
+
   testWidgets('overflow delete asks for confirmation and cancel keeps the receipt', (tester) async {
     await openReceipt(tester);
     expect(find.text('История'), findsOneWidget);
@@ -152,6 +181,8 @@ void main() {
     expect(find.text('В чеке нет товаров'), findsOneWidget);
     expect(find.text('Список покупок пока не пришёл'), findsNothing);
     expect(find.text('Обновить состав'), findsNothing);
+    await openActions(tester);
+    expect(find.text('Копировать позиции'), findsNothing);
   });
 
   testWidgets('metadata stays collapsed until the spoiler is opened', (tester) async {
